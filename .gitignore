@@ -21,6 +21,7 @@ frontend/.vite/
 # IDE
 .vscode/
 .idea/
+*.code-workspace
 *.swp
 *.swo
 *~
