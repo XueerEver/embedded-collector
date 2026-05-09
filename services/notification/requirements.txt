@@ -1,0 +1,9 @@
+# 通知推送服务依赖 (P1 阶段)
+fastapi==0.109.2
+uvicorn[standard]==0.27.1
+celery[redis]==5.3.6
+redis==5.0.1
+pydantic==2.6.1
+pydantic-settings==2.1.0
+httpx==0.26.0
+python-json-logger==2.0.7

@@ -1,0 +1,17 @@
+# 采集服务依赖
+scrapy==2.11.1
+httpx==0.26.0
+celery[redis]==5.3.6
+redis==5.0.1
+sqlalchemy==2.0.25
+asyncpg==0.29.0
+psycopg2-binary==2.9.9
+pydantic==2.6.1
+pydantic-settings==2.1.0
+feedparser==6.0.11
+lxml==5.1.0
+beautifulsoup4==4.12.3
+fastapi==0.109.2
+uvicorn[standard]==0.27.1
+python-json-logger==2.0.7
+python-dateutil==2.8.2

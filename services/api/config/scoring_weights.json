@@ -1,0 +1,32 @@
+[
+  {
+    "name": "official_docs",
+    "label": "官方文档",
+    "weight": 30,
+    "description": ""
+  },
+  {
+    "name": "software_tools",
+    "label": "软件与工具",
+    "weight": 25,
+    "description": ""
+  },
+  {
+    "name": "reference_designs",
+    "label": "参考设计",
+    "weight": 20,
+    "description": ""
+  },
+  {
+    "name": "chinese_materials",
+    "label": "中文资料",
+    "weight": 15,
+    "description": ""
+  },
+  {
+    "name": "community",
+    "label": "社区生态",
+    "weight": 10,
+    "description": ""
+  }
+]

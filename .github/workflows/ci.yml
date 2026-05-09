@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+env:
+  PYTHON_VERSION: "3.11"
+  NODE_VERSION: "20"
+
+jobs:
+  lint-python:
+    name: Python 代码检查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          pip install -r services/api/requirements.txt
+          pip install -r services/collector/requirements.txt
+          pip install -r services/processor/requirements.txt
+
+      - name: Black 格式检查
+        run: black --check --line-length 100 services/
+
+      - name: isort 导入排序检查
+        run: isort --check-only --profile black --line-length 100 services/
+
+      - name: mypy 类型检查
+        run: mypy --ignore-missing-imports services/
+
+  lint-typescript:
+    name: TypeScript 代码检查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: 安装依赖
+        working-directory: frontend
+        run: npm ci
+
+      - name: Prettier 格式检查
+        working-directory: frontend
+        run: npx prettier --check "src/**/*.{ts,tsx}"
+
+  test-python:
+    name: Python 单元测试
+    needs: [lint-python]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.2-alpine
+        env:
+          POSTGRES_USER: ec_admin
+          POSTGRES_PASSWORD: ec_pass_2024
+          POSTGRES_DB: embedded_collector_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7.2-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          pip install -r services/api/requirements.txt
+          pip install -r services/collector/requirements.txt
+          pip install -r services/processor/requirements.txt
+
+      - name: 运行测试
+        env:
+          DATABASE_URL: postgresql+asyncpg://ec_admin:ec_pass_2024@localhost:5432/embedded_collector_test
+          REDIS_URL: redis://localhost:6379/0
+        run: cd services && python -m pytest -v
+
+  test-typescript:
+    name: TypeScript 单元测试
+    needs: [lint-typescript]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: 安装依赖
+        working-directory: frontend
+        run: npm ci
+
+      - name: 运行测试
+        working-directory: frontend
+        run: npx vitest --run

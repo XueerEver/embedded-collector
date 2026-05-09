@@ -1,0 +1,20 @@
+# 开发工具依赖（在 Dev Container 和 CI 中使用）
+# 代码质量
+black==24.2.0
+isort==5.13.2
+mypy==1.8.0
+pylint==3.0.3
+pre-commit==3.6.0
+
+# 测试
+pytest==8.0.0
+pytest-cov==4.1.0
+pytest-asyncio==0.23.3
+httpx==0.26.0
+
+# 代码覆盖率
+coverage==7.4.1
+
+# 类型补充
+types-requests==2.31.0.20240125
+types-python-dateutil==2.8.19.20240106

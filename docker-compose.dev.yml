@@ -1,0 +1,121 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile.dev
+    container_name: ec-api-dev
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-ec_admin}:${POSTGRES_PASSWORD:-ec_pass_2024}@postgres:5432/${POSTGRES_DB:-embedded_collector}
+      - REDIS_URL=redis://redis:6379/0
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD:-ec_neo4j_2024}
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_USER=${MINIO_USER:-ec_minio_admin}
+      - MINIO_PASSWORD=${MINIO_PASSWORD:-ec_minio_2024}
+      - MINIO_SECURE=false
+      - JWT_SECRET=${JWT_SECRET:-dev-jwt-secret-change-in-production}
+      - LOG_LEVEL=DEBUG
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./services/api:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - ec-network
+
+  collector:
+    build:
+      context: .
+      dockerfile: services/collector/Dockerfile.dev
+    container_name: ec-collector-dev
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-ec_admin}:${POSTGRES_PASSWORD:-ec_pass_2024}@postgres:5432/${POSTGRES_DB:-embedded_collector}
+      - REDIS_URL=redis://redis:6379/0
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
+      - LOG_LEVEL=DEBUG
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./services/collector:/app
+      - ./services/api:/api_app:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ec-network
+
+  processor:
+    build:
+      context: .
+      dockerfile: services/processor/Dockerfile.dev
+    container_name: ec-processor-dev
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-ec_admin}:${POSTGRES_PASSWORD:-ec_pass_2024}@postgres:5432/${POSTGRES_DB:-embedded_collector}
+      - REDIS_URL=redis://redis:6379/0
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD:-ec_neo4j_2024}
+      - LLM_PROVIDER=${LLM_PROVIDER:-ollama}
+      - LLM_API_BASE=${LLM_API_BASE:-http://host.docker.internal:11434}
+      - LLM_MODEL=${LLM_MODEL:-llama3}
+      - LOG_LEVEL=DEBUG
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./services/processor:/app
+      - ./services/api:/api_app:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ec-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile.dev
+    container_name: ec-frontend-dev
+    restart: unless-stopped
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8000/api/v1
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - ec-network
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  es_data:
+    driver: local
+  neo4j_data:
+    driver: local
+  neo4j_logs:
+    driver: local
+  minio_data:
+    driver: local
+
+networks:
+  ec-network:
+    driver: bridge
